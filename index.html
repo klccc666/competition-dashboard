@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>赛事星图 · 25 项竞赛看板</title>
+<style>
+  :root{--bg:#FCFBF9;--panel:#FFFFFF;--ink:#4A4542;--muted:#8A8480;--faint:#B8B0AC;--line:#EDE8E5;--pink:#E9687A}
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 22px 40px;background:var(--bg);color:#3B3532;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased}
+  .board{max-width:1440px;margin:0 auto}
+  .board-head{margin-bottom:16px}
+  .board-head h1{font-size:26px;font-weight:600;margin:0 0 6px;letter-spacing:.02em}
+  .board-head p{font-size:12px;color:#9A918C;margin:0;line-height:1.7}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#6E77A0;background:#EDF0F6;border-radius:12px;padding:4px 10px;margin-top:8px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 14px rgba(80,60,60,.035);overflow:hidden}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 24px 4px}
+  .card-head h2{font-size:16px;font-weight:600;color:var(--ink);margin:0 0 4px}
+  .card-head .en{font-size:10px;color:var(--faint);letter-spacing:.08em}
+  #bubble{width:100%;padding:0 10px 6px}
+  #bubble svg{display:block;width:100%;height:auto;overflow:visible}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:14px 26px 20px;border-top:1px solid var(--line);margin-top:2px}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;transition:opacity .15s}
+  .legend-item.off{opacity:.35}
+  .legend-dot{width:8px;height:8px;border-radius:50%}
+  .size-demo{display:inline-block;width:22px;height:22px;border-radius:50%;border:1.5px solid #D9A6AE;background:rgba(224,110,126,.20);position:relative}
+  .size-demo:after{content:'';position:absolute;right:-4px;bottom:-3px;width:9px;height:9px;border-radius:50%;border:1px solid #D9A6AE;background:#fff}
+  .bub{cursor:pointer;transition:opacity .18s}
+  .bub:hover{opacity:.78}
+  .side-card{background:#fff;border:1px solid #EFEAE6;border-radius:10px;padding:18px 20px;box-shadow:0 2px 12px rgba(80,60,60,.03)}
+  .side-card h3{font-size:14px;font-weight:600;margin:0 0 14px;color:#4A4542}
+  #ring{width:100%;max-width:248px;margin:0 auto;display:block}
+  .dist-list{margin-top:12px}
+  .dist-row{display:flex;align-items:center;gap:8px;font-size:11px;color:#6F6864;padding:3px 0}
+  .dist-row .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .dist-row .nm{flex:1}
+  .dist-row .num{color:#A9A29E;font-variant-numeric:tabular-nums}
+  .tooltip{position:fixed;z-index:99;display:none;pointer-events:none;background:#fff;border:1px solid #E8E1DE;border-radius:7px;box-shadow:0 6px 22px rgba(80,60,60,.14);padding:11px 14px;font-size:12px;line-height:1.7;color:#4A4542;white-space:normal;max-width:320px}
+  .tt-title{font-weight:600;margin-bottom:4px;font-size:13px}
+  .tt-cat{font-size:10px;border-radius:3px;padding:1px 6px;margin-left:4px;color:#fff}
+  .tt-grid{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;font-size:11px;margin-top:5px}
+  .tt-grid .k{color:#9A918C}
+  .tt-grid .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .tt-years{margin-top:7px;padding-top:6px;border-top:1px dashed #EFE4E5;font-size:11px}
+  .tt-years .yt{color:#8A8480;font-size:10px;margin-bottom:3px}
+  .tt-years .yr{display:flex;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums}
+  .tt-years .yr b{font-weight:600;color:#6E77A0}
+  .tt-years .yr b.na{color:#C0B8B4;font-weight:400}
+  .tt-note{margin-top:6px;font-size:10px;color:#9A918C;line-height:1.6}
+  .tt-src{margin-top:6px;padding-top:6px;border-top:1px dashed #EFE4E5;font-size:10px;color:#8A929E}
+  .tt-src a{color:#6E77A0;text-decoration:none}
+  .tt-src a:hover{text-decoration:underline}
+  .err{padding:40px 20px;text-align:center;color:#B83F55;font-size:13px;line-height:1.8}
+  @media(max-width:1080px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="board-head">
+    <h1>赛事星图 · 25 项竞赛</h1>
+    <p>难度 × 含金量：气泡大小 = 获奖率（估算值，越大越容易获奖，区间 5%–30%）；坐标轴自 2.5 起，1–2.5 以折线省略以放大分布，气泡位置为避免重叠做了轻微避让<br>赛事清单来自竞途导航；获奖率为按赛制与筛选层级归纳的估算，非官方统计</p>
+    <span class="badge" id="badge">数据加载中…</span>
+  </div>
+  <div class="layout">
+    <section class="card">
+      <div class="card-head"><h2>赛事榜单</h2><span class="en" id="chart-en">DIFFICULTY / VALUE</span></div>
+      <div id="bubble"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+    <aside class="side-card">
+      <h3>方向分布</h3>
+      <svg id="ring" viewBox="0 0 248 248" role="img" aria-label="赛事方向分布玫瑰图"></svg>
+      <div class="dist-list" id="dist"></div>
+    </aside>
+  </div>
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,text){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(text!=null)n.textContent=text;return n;}
+
+function render(DATA){
+  const EVENTS=DATA.events.map(e=>({...e, rate:Number(e.rate)||0}));
+  const CATS=DATA.categories.map(c=>({n:c.name,color:c.color}));
+  const colorOf=n=>(CATS.find(c=>c.n===n)||{color:'#B8B0AC'}).color;
+
+  document.getElementById('badge').textContent=`已载入 ${EVENTS.length} 项赛事 · ${CATS.length} 个方向 · 气泡大小 = 获奖率（估算）`;
+  document.getElementById('chart-en').textContent=`${EVENTS.length} CONTESTS · DIFFICULTY / VALUE`;
+
+  const X0=86,Y0=34,CW=620,CH=520;
+  const W=X0+CW+40,H=Y0+CH+82;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'赛事难度与含金量气泡图'});
+  // 断轴：1–2.5 压缩为 10% 短段，2.5–5 占 90%，把真实数据（2.8–4.9）铺满画布
+  const BX=CW*.10, BY=CH*.10, LO=1, BP=2.5, HI=5;
+  const fx=t=>t<=BP ? (t-LO)/(BP-LO)*BX : BX+(t-BP)/(HI-BP)*(CW-BX);
+  const fy=t=>t<=BP ? (t-LO)/(BP-LO)*BY : BY+(t-BP)/(HI-BP)*(CH-BY);
+  const px=d=>X0+fx(d), py=v=>Y0+CH-fy(v);
+  const rateMax=Math.max(...EVENTS.map(e=>e.rate),1);
+  // 获奖率越高，气泡越大（面积按 rate 线性映射，半径取 sqrt）
+  const pr=e=>8+Math.sqrt(e.rate/rateMax)*14;
+
+  const midX=px(3),midY=py(3);
+  svg.appendChild(el('rect',{x:X0,y:Y0,width:midX-X0,height:midY-Y0,fill:'rgba(198,164,151,.10)'}));
+  svg.appendChild(el('rect',{x:midX,y:Y0,width:X0+CW-midX,height:midY-Y0,fill:'rgba(233,104,122,.08)'}));
+  svg.appendChild(el('rect',{x:X0,y:midY,width:midX-X0,height:Y0+CH-midY,fill:'rgba(145,172,199,.07)'}));
+  svg.appendChild(el('rect',{x:midX,y:midY,width:X0+CW-midX,height:Y0+CH-midY,fill:'rgba(150,147,182,.08)'}));
+  [['高性价比',X0+14,Y0+24],['冲奖首选',midX+14,Y0+24],['新手友好',X0+14,Y0+CH-14],['硬核挑战',X0+CW-14,Y0+CH-14,'end']].forEach(([t,x,y,a])=>svg.appendChild(el('text',{x:x,y:y,'text-anchor':a||'start','font-size':10.5,fill:'#CFC5C0','font-family':'"PingFang SC","Microsoft YaHei",sans-serif'},t)));
+
+  // 主区间刻度 2.5–5（数据实际落在 2.8–4.9，铺满主画布）
+  [2.5,3,3.5,4,4.5,5].forEach(v=>{const x=px(v),y=py(v),lab=v===2.5?'2.5':String(v);
+    svg.appendChild(el('line',{x1:x,y1:Y0,x2:x,y2:Y0+CH,stroke:'#EFEAE7','stroke-width':1}));
+    svg.appendChild(el('line',{x1:X0,y1:y,x2:X0+CW,y2:y,stroke:'#EFEAE7','stroke-width':1}));
+    svg.appendChild(el('text',{x:x,y:Y0+CH+20,'text-anchor':'middle','font-size':10,fill:'#A9A29E','font-family':'Arial, sans-serif'},lab));
+    svg.appendChild(el('text',{x:X0-14,y:y+3.5,'text-anchor':'end','font-size':10,fill:'#A9A29E','font-family':'Arial, sans-serif'},lab));
+  });
+  // 压缩段起点与断轴折线符号（1–2.5 省略）
+  svg.appendChild(el('text',{x:X0,y:Y0+CH+20,'text-anchor':'middle','font-size':10,fill:'#A9A29E','font-family':'Arial, sans-serif'},'1'));
+  svg.appendChild(el('text',{x:X0-14,y:Y0+CH+3.5,'text-anchor':'end','font-size':10,fill:'#A9A29E','font-family':'Arial, sans-serif'},'1'));
+  const bx=px(2.5),by=py(2.5);
+  [[bx-3,Y0+CH-4,bx+3,Y0+CH+4],[bx+1,Y0+CH-4,bx+7,Y0+CH+4]].forEach(([x1,y1,x2,y2])=>
+    svg.appendChild(el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:'#B8B0AC','stroke-width':1.5})));
+  [[X0-4,by-3,X0+4,by+3],[X0-4,by+1,X0+4,by+7]].forEach(([x1,y1,x2,y2])=>
+    svg.appendChild(el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:'#B8B0AC','stroke-width':1.5})));
+  svg.appendChild(el('text',{x:X0+CW/2,y:Y0+CH+46,'text-anchor':'middle','font-size':11,fill:'#8A8480','font-family':'"PingFang SC","Microsoft YaHei",sans-serif'},'难度 →'));
+  svg.appendChild(el('text',{x:22,y:Y0+CH/2,'text-anchor':'middle','font-size':11,fill:'#8A8480','font-family':'"PingFang SC","Microsoft YaHei",sans-serif','transform':`rotate(-90 22 ${Y0+CH/2})`},'含金量'));
+
+  const jitter={};
+  EVENTS.forEach((e,i)=>{const key=e.difficulty.toFixed(2)+'_'+e.value.toFixed(2);(jitter[key]=jitter[key]||[]).push(i);});
+  Object.keys(jitter).forEach(key=>{const arr=jitter[key];if(arr.length>1)arr.forEach((idx,k)=>{jitter['_'+idx]=[(k-(arr.length-1)/2)*0.09,(k%2?1:-1)*0.06];});});
+
+  EVENTS.forEach(e=>{const x=px(e.difficulty),y=py(e.value),c=colorOf(e.category);
+    svg.appendChild(el('line',{x1:x,y1:Y0+CH+3,x2:x,y2:Y0+CH+8,stroke:c,'stroke-opacity':.5,'stroke-width':2}));
+    svg.appendChild(el('line',{x1:X0-5,y1:y,x2:X0-10,y2:y,stroke:c,'stroke-opacity':.5,'stroke-width':2}));
+  });
+
+  // 轻度排斥：气泡在真实坐标附近微调，避免堆叠（偏移上限 22px）
+  const pos=EVENTS.map((e,idx)=>{const j=jitter['_'+idx]||[0,0];
+    const x=px(e.difficulty+j[0]),y=py(e.value+j[1]),r=pr(e);
+    return {x,y,r,ox:x,oy:y};});
+  for(let it=0;it<70;it++){
+    for(let a=0;a<pos.length;a++)for(let b=a+1;b<pos.length;b++){
+      const A=pos[a],B=pos[b];let dx=B.x-A.x,dy=B.y-A.y,dist=Math.hypot(dx,dy);
+      if(dist<.01){dx=(a%2?1:-1);dy=(b%2?1:-1);dist=Math.hypot(dx,dy);}
+      const need=A.r+B.r+5;
+      if(dist<need){const push=(need-dist)*.28,ux=dx/dist,uy=dy/dist;
+        A.x-=ux*push;A.y-=uy*push;B.x+=ux*push;B.y+=uy*push;}
+    }
+    pos.forEach(p=>{
+      p.x=Math.max(X0+p.r+2,Math.min(X0+CW-p.r-2,p.x));
+      p.y=Math.max(Y0+p.r+2,Math.min(Y0+CH-p.r-2,p.y));
+      const dx=p.x-p.ox,dy=p.y-p.oy,d=Math.hypot(dx,dy);
+      if(d>22){p.x=p.ox+dx/d*22;p.y=p.oy+dy/d*22;}
+    });
+  }
+
+  const tip=document.getElementById('tooltip');
+  function moveTip(ev){let x=ev.clientX+14,y=ev.clientY+14;if(x+330>window.innerWidth)x=ev.clientX-330;if(y+240>window.innerHeight)y=ev.clientY-240;tip.style.left=x+'px';tip.style.top=y+'px';}
+  EVENTS.forEach((e,idx)=>{
+    const p=pos[idx],x=p.x,y=p.y,r=p.r,c=colorOf(e.category);
+    const g=el('g',{class:'bub','data-cat':e.category});
+    g.appendChild(el('circle',{cx:x,cy:y,r:r,fill:c,'fill-opacity':.48,stroke:c,'stroke-opacity':.72,'stroke-width':1.1}));
+    g.appendChild(el('text',{x:x,y:y+3.4,'text-anchor':'middle','font-size':r>20?10.5:9.5,'font-weight':600,fill:'#5A5350','font-family':'"PingFang SC","Microsoft YaHei",sans-serif','style':'pointer-events:none'},e.short));
+    g.addEventListener('mouseenter',ev=>{
+      tip.innerHTML=`<div class="tt-title">${e.name}<span class="tt-cat" style="background:${c}">${e.category}</span></div>`
+        +`<div class="tt-grid"><span class="k">难度 / 含金量</span><span class="v">${e.difficulty} / ${e.value}</span><span class="k">获奖率（估算）</span><span class="v">约 ${e.rate}%</span></div>`
+        +`<div class="tt-note">气泡越大表示获奖率越高；获奖率为赛制与筛选层级估算，非官方统计。</div>`
+        +(e.officialUrl?`<div class="tt-src">官网：<a href="${e.officialUrl}" target="_blank">前往</a></div>`:'')
+        +`<div class="tt-src">关联课程：${(e.courses||[]).join('、')||'—'}</div>`;
+      tip.style.display='block';moveTip(ev);
+    });
+    g.addEventListener('mousemove',moveTip);
+    g.addEventListener('mouseleave',()=>tip.style.display='none');
+    svg.appendChild(g);
+  });
+  document.getElementById('bubble').appendChild(svg);
+
+  const legend=document.getElementById('legend');
+  const sizeNote=document.createElement('div');sizeNote.className='legend-item';
+  sizeNote.innerHTML='<span class="size-demo"></span>气泡大小 = 获奖率（5%–30%，越大越易获奖）';
+  legend.appendChild(sizeNote);
+  CATS.forEach(c=>{const item=document.createElement('div');item.className='legend-item';
+    item.innerHTML=`<span class="legend-dot" style="background:${c.color}"></span>${c.n}`;
+    item.addEventListener('click',()=>{item.classList.toggle('off');const off=item.classList.contains('off');
+      document.querySelectorAll(`.bub[data-cat="${c.n}"]`).forEach(g=>g.style.opacity=off?.10:1);});
+    legend.appendChild(item);});
+
+  // 南丁格尔玫瑰图：角宽按占比、半径随数量变化，白色分隔 + 标签框 + 中心留白
+  const ring=document.getElementById('ring'),CX=124,CY=124,R0=42,RMAX=110;
+  const counts=CATS.map(c=>EVENTS.filter(e=>e.category===c.n).length);
+  const total=counts.reduce((a,b)=>a+b,0),maxCount=Math.max(...counts,1);
+  const rOut=counts.map(c=>R0+(c/maxCount)*(RMAX-R0));
+  function sector(a0,a1,r0,r1){const p=(r,a)=>[CX+r*Math.cos(a),CY+r*Math.sin(a)];const large=(a1-a0)>Math.PI?1:0;
+    const [x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r1.toFixed(2)} ${r1.toFixed(2)} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L${x2.toFixed(2)} ${y2.toFixed(2)} A${r0.toFixed(2)} ${r0.toFixed(2)} 0 ${large} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;}
+  function darken(hex){const n=parseInt(hex.slice(1),16);return '#'+[16,8,0].map(s=>(n>>s)&255).map(v=>Math.round(v*.66).toString(16).padStart(2,'0')).join('');}
+  const gap=.045,labels=[];
+  let acc=-Math.PI/2;
+  CATS.forEach((c,i)=>{
+    const a0=acc,a1=acc+counts[i]/total*Math.PI*2,mid=(a0+a1)/2;
+    const path=el('path',{d:sector(a0+gap/2,a1-gap/2,R0,rOut[i]),fill:c.color,'fill-opacity':.76,class:'rose-slice'});
+    path.style.cursor='pointer';
+    path.addEventListener('mouseenter',ev=>{
+      tip.innerHTML=`<div class="tt-title">${c.n}</div><div class="tt-grid"><span class="k">赛事数量</span><span class="v">${counts[i]} 项</span><span class="k">占比</span><span class="v">${(counts[i]/total*100).toFixed(0)}%</span></div><div class="tt-note">扇柱角宽与半径均随赛事数量变化</div>`;
+      tip.style.display='block';moveTip(ev);
+    });
+    path.addEventListener('mousemove',moveTip);
+    path.addEventListener('mouseleave',()=>tip.style.display='none');
+    ring.appendChild(path);
+    labels.push({c,i,mid});
+    acc=a1;
+  });
+  labels.forEach(({c,i,mid})=>{
+    const lr=R0+(rOut[i]-R0)*.62,lx=CX+Math.cos(mid)*lr,ly=CY+Math.sin(mid)*lr;
+    const ink=darken(c.color);
+    const box=el('g',{style:'pointer-events:none'});
+    box.appendChild(el('text',{x:lx,y:ly-2,'text-anchor':'middle','font-size':9.5,'font-weight':700,fill:ink,'font-family':'"PingFang SC","Microsoft YaHei",sans-serif'},c.n));
+    box.appendChild(el('text',{x:lx,y:ly+8,'text-anchor':'middle','font-size':8,fill:ink,'font-family':'Arial, sans-serif'},`${counts[i]} 项 · ${(counts[i]/total*100).toFixed(0)}%`));
+    ring.appendChild(box);
+  });
+  ring.appendChild(el('text',{x:CX,y:CY+2,'text-anchor':'middle','font-size':30,'font-weight':600,fill:'#4A4542','font-family':'Arial, sans-serif'},String(total)));
+  ring.appendChild(el('text',{x:CX,y:CY+20,'text-anchor':'middle','font-size':11,fill:'#A9A29E','font-family':'"PingFang SC","Microsoft YaHei",sans-serif'},'项赛事'));
+  const dist=document.getElementById('dist');
+  CATS.forEach((c,i)=>{
+    const row=document.createElement('div');row.className='dist-row';
+    row.innerHTML=`<span class="dot" style="background:${c.color}"></span><span class="nm">${c.n}</span><span class="num">${counts[i]} 项 · ${(counts[i]/total*100).toFixed(0)}%</span>`;dist.appendChild(row);});
+}
+
+const DATA={"years":[2023,2024,2025],"catalogTitle":"竞途 · 本科生竞赛导航（25 项赛事）","catalogUrl":"https://seanluo0813.github.io/sjtu-jingtu-contests/","winnerNote":"上海交通大学获奖人数，近三年分列。仅填有公开来源可核实的数据，未查到的标 null。","scoreNote":"难度/含金量为按赛事竞争强度评估的 1-5 分，非官方数据。","categories":[{"name":"算法编程","color":"#E9687A"},{"name":"数据智能","color":"#C6A497"},{"name":"硬件系统","color":"#91ACC7"},{"name":"工程开发","color":"#9693B6"},{"name":"网络安全","color":"#AAA0A0"}],"events":[{"id":"icpc","name":"ICPC 国际大学生程序设计竞赛","short":"ICPC","category":"算法编程","courses":["程序设计","数据结构","算法设计"],"officialUrl":"https://icpc.global/","difficulty":4.9,"value":4.9,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":5},{"id":"cumcm","name":"全国大学生数学建模竞赛","short":"数模国赛","category":"数据智能","courses":["高等数学","线性代数","概率统计","Python程序设计"],"officialUrl":"https://www.mcm.edu.cn/","difficulty":3.5,"value":4.7,"winnersByYear":[4,4,4],"verified":true,"source":"上交新闻网/麦可思Top100（国赛一等奖项数）","sourceUrl":"https://news.sjtu.edu.cn/jdyw/20241216/205532.html","note":"2023/2024 校新闻网均报国赛一等4项+二等6项；2025 麦可思Top100列上交一等4项+二等5项。此处按全国一等奖项数记 [4,4,4]，另有二等奖 6/6/5 项。","rate":18},{"id":"nuedc","name":"全国大学生电子设计竞赛 · 2026专题赛","short":"电设","category":"硬件系统","courses":["数字逻辑","嵌入式系统","C语言程序设计","自动控制"],"officialUrl":"https://nuedc-sh.sjtu.edu.cn/","difficulty":4.0,"value":4.2,"winnersByYear":[null,null,8],"verified":true,"source":"2025 TI杯全国大学生电子设计竞赛上海赛区获奖名单（官方PDF）","sourceUrl":"https://nuedc-sh.sjtu.edu.cn/storage/seiee/project/nuedc/article/2025/08/e955d1bafde040f180d224a1911e2b60.pdf","note":"2025 上海赛区上交一等奖 8 项（B1/C1/D1/E2/G3）；2023/2024 名单未逐项统计。此为赛区奖，非全国奖。","rate":16},{"id":"smartcar","name":"全国大学生智能汽车竞赛","short":"智能车","category":"硬件系统","courses":["嵌入式系统","自动控制","计算机视觉"],"officialUrl":"https://www.smartcar.zone/","difficulty":3.6,"value":3.8,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":20},{"id":"robomaster","name":"RoboMaster · RMUC 2026超级对抗赛","short":"RM","category":"硬件系统","courses":["嵌入式系统","自动控制","计算机视觉","计算机网络"],"officialUrl":"https://www.robomaster.com/zh-CN","difficulty":4.5,"value":4.5,"winnersByYear":[1,1,1],"verified":true,"source":"上交新闻网：交龙战队四冠王","sourceUrl":"https://news.sjtu.edu.cn/jdyw/20250807/213490.html","note":"2023/2024/2025 连续三年全国总冠军，每年 1 个冠军队。","rate":6},{"id":"computer-design","name":"中国大学生计算机设计大赛","short":"计算机设计","category":"工程开发","courses":["程序设计","软件工程","数据库","人机交互"],"officialUrl":"https://jsjds.blcu.edu.cn/","difficulty":3.0,"value":3.4,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":28},{"id":"gplt","name":"中国高校计算机大赛 · 天梯赛","short":"天梯赛","category":"算法编程","courses":["程序设计","数据结构","算法设计"],"officialUrl":"https://gplt.patest.cn/regulation","difficulty":3.3,"value":3.6,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":20},{"id":"lanqiao","name":"蓝桥杯 · 软件赛","short":"蓝桥杯","category":"算法编程","courses":["程序设计","数据结构","算法设计"],"officialUrl":"https://dasai.lanqiao.cn/","difficulty":3.1,"value":3.0,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":25},{"id":"software-cup","name":"“中国软件杯”大学生软件设计大赛","short":"软件杯","category":"工程开发","courses":["软件工程","程序设计","数据库","软件测试"],"officialUrl":"https://www.cnsoftbei.com/","difficulty":3.5,"value":3.6,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":22},{"id":"huawei-ict","name":"华为 ICT 大赛 · 实践赛","short":"华为ICT","category":"工程开发","courses":["计算机网络","操作系统","云计算"],"officialUrl":"https://www.huawei.com/minisite/ict-competition-2025-2026-global/cn/","difficulty":3.4,"value":3.7,"winnersByYear":[null,null,1],"verified":true,"source":"上交学生创新中心：第九届华为ICT大赛中国总决赛一等奖","sourceUrl":"https://www.si.sjtu.edu.cn/content/news-detail?menuIds=2,8,17&params=9556e403b61f4b3c979957a80787428e","note":"2025 第九届中国总决赛创新赛赛道一等奖 1 项（HomeAgentMaster），为公开可核实项，实际总数可能更多。","rate":18},{"id":"embedded","name":"全国大学生嵌入式芯片与系统设计竞赛 · 应用赛道","short":"嵌入式","category":"硬件系统","courses":["数字逻辑","嵌入式系统","计算机组成","C语言程序设计"],"officialUrl":"https://www.socchina.net/","difficulty":3.7,"value":3.6,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":20},{"id":"baidu-star","name":"百度之星 · 程序设计大赛","short":"百度之星","category":"算法编程","courses":["程序设计","数据结构","算法设计"],"officialUrl":"https://star.baidu.com/#/program-design-match2026?tab=1","difficulty":3.7,"value":3.0,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":15},{"id":"system-design","name":"全国大学生计算机系统能力大赛 · 操作系统设计","short":"OS设计","category":"工程开发","courses":["操作系统","计算机组成","C语言程序设计","数据结构"],"officialUrl":"https://os.educg.net/#/","difficulty":4.3,"value":4.4,"winnersByYear":[null,null,1],"verified":true,"source":"上交 IPADS：全国大学生计算机系统能力大赛OS赛道全国一等奖","sourceUrl":"https://ipads.sjtu.edu.cn/zh/pub/members/yinpeng_wu","note":"2025 OS 内核实现赛道全国一等奖 1 项（吴银朋），为公开可核实的个人获奖。","rate":10},{"id":"robocup-china","name":"中国机器人大赛暨RoboCup机器人世界杯中国赛","short":"RoboCup","category":"硬件系统","courses":["嵌入式系统","自动控制","计算机视觉","算法设计"],"officialUrl":"https://rcccaa.drct-caa.org.cn/","difficulty":3.7,"value":3.5,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":18},{"id":"raicom","name":"睿抗机器人开发者大赛（RAICOM）","short":"RAICOM","category":"工程开发","courses":["程序设计","软件工程","嵌入式系统","计算机视觉"],"officialUrl":"https://www.raicom.com.cn/","difficulty":3.0,"value":3.0,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":30},{"id":"datang-cup","name":"大学生新一代信息通信科技大赛（原大唐杯）","short":"大唐杯","category":"硬件系统","courses":["计算机网络","通信原理","物联网技术"],"officialUrl":"https://www.ksup.cn/home","difficulty":3.2,"value":3.2,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":25},{"id":"craic","name":"中国机器人及人工智能大赛","short":"机器人AI","category":"数据智能","courses":["Python程序设计","计算机视觉","自动控制","嵌入式系统"],"officialUrl":"https://www.caairobot.com/","difficulty":3.1,"value":3.1,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":22},{"id":"iscc","name":"全国大学生信息安全与对抗技术竞赛","short":"信安","category":"网络安全","courses":["信息安全","操作系统","计算机网络","密码学"],"officialUrl":"https://www.isclab.org.cn/","difficulty":3.8,"value":4.0,"winnersByYear":[null,null,1],"verified":true,"source":"上交新闻网：全国大学生人工智能安全竞赛一等奖","sourceUrl":"https://news.sjtu.edu.cn/jdyw/20250912/214237.html","note":"2025 人工智能安全作品赛一等奖 1 项（ApexSentinel）。注：为AI安全赛，与ISCC作品赛非同一赛事，仅作网络安全方向参考。","rate":16},{"id":"digital-media","name":"全国大学生数字媒体科技作品及创意竞赛","short":"数媒","category":"工程开发","courses":["人机交互","计算机图形学","程序设计","计算机视觉"],"officialUrl":"https://www.cmit.cn/","difficulty":2.8,"value":2.8,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":28},{"id":"global-ai","name":"全球校园人工智能算法精英大赛","short":"全球AI","category":"数据智能","courses":["Python程序设计","线性代数","概率统计","计算机视觉"],"officialUrl":"https://www.aicomp.cn/","difficulty":3.0,"value":2.9,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":25},{"id":"outsourcing","name":"中国大学生服务外包创新创业大赛","short":"服务外包","category":"工程开发","courses":["软件工程","数据库","Web开发"],"officialUrl":"https://www.fwwb.org.cn/","difficulty":2.8,"value":3.2,"winnersByYear":[null,null,1],"verified":true,"source":"2025 服务外包大赛院校获奖统计（麦可思/雅宇弈竞）","sourceUrl":"https://mp.weixin.qq.com/s?__biz=Mzk3NTUzNTYwOA==&mid=2247484695&idx=1&sn=ebff073c87e3493f291c06e68f539787","note":"2025 上交列院校 TOP100 末位，1 项（三赛道合计）。","rate":30},{"id":"c4-bigdata","name":"中国高校计算机大赛 · 大数据挑战赛","short":"大数据","category":"数据智能","courses":["机器学习","数据分析","算法设计"],"officialUrl":"https://nercbds.tsinghua.edu.cn/bdc/szsm.html","difficulty":3.6,"value":3.5,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":20},{"id":"c4-ai","name":"中国高校计算机大赛 · 人工智能创意赛","short":"AI创意","category":"数据智能","courses":["人工智能","机器学习","软件工程"],"officialUrl":"https://developer.huawei.com/home/C4-AI","difficulty":3.3,"value":3.4,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":24},{"id":"compiler26","name":"全国大学生计算机系统能力大赛 · 编译系统","short":"编译系统","category":"工程开发","courses":["编译原理","数据结构","算法设计"],"officialUrl":"https://course.educg.net/pages/contest/contest.jsp?contestCID=0&contestID=Zd6BcaiCWJ4&doVisit=true&my=false","difficulty":4.2,"value":4.3,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":8},{"id":"cpu26","name":"全国大学生计算机系统能力大赛 · CPU设计","short":"CPU设计","category":"硬件系统","courses":["计算机组成","数字逻辑","计算机体系结构"],"officialUrl":"https://www.nscscc.com/","difficulty":4.4,"value":4.5,"winnersByYear":[null,null,null],"verified":false,"source":null,"sourceUrl":null,"note":"未查到上交近三年按校公布的获奖统计；多数赛事只公布获奖名单，不汇总高校获奖数。","rate":8}],"rateNote":"获奖率为按赛事赛制与筛选层级归纳的估算值（百分比），非官方统计；用于气泡大小编码。"};
+render(DATA);
+</script>
+</body>
+</html>
